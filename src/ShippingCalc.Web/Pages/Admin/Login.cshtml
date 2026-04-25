@@ -1,0 +1,92 @@
+@page
+@{
+    Layout = null;
+    ViewData["Title"] = "Login — Panel de Administración";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"]</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="auth-page">
+    <div class="auth-card">
+        <h1 class="auth-title">🔐 Panel Admin</h1>
+        <p class="auth-subtitle">Acceso exclusivo para administradores</p>
+
+        <div class="auth-error" id="auth-error">Credenciales incorrectas.</div>
+
+        <div class="form-group">
+            <label class="form-label" for="username">Usuario</label>
+            <input type="text" id="username" class="form-input" placeholder="admin" autocomplete="username" />
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="password">Contraseña</label>
+            <input type="password" id="password" class="form-input" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+
+        <div class="form-actions" style="margin-top:1.5rem">
+            <button id="btn-login" class="btn-primary" type="button" style="width:100%;justify-content:center;">
+                Iniciar sesión
+            </button>
+        </div>
+
+        <p style="text-align:center;margin-top:1.2rem;font-size:0.82rem;color:var(--text-muted)">
+            <a href="/" style="color:var(--accent-light);text-decoration:none;">← Volver a la calculadora</a>
+        </p>
+    </div>
+</div>
+
+<script>
+document.getElementById('btn-login').addEventListener('click', login);
+document.getElementById('password').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') login();
+});
+
+function login() {
+    var username = document.getElementById('username').value.trim();
+    var password = document.getElementById('password').value;
+    var errEl = document.getElementById('auth-error');
+    var btn = document.getElementById('btn-login');
+
+    errEl.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Ingresando…';
+
+    fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username, password: password })
+    })
+    .then(function(res) {
+        if (!res.ok) {
+            errEl.style.display = 'block';
+            return;
+        }
+        return res.json();
+    })
+    .then(function(data) {
+        if (data) {
+            sessionStorage.setItem('jwt', data.token);
+            sessionStorage.setItem('jwtExpiration', data.expiration);
+            window.location.href = '/Admin/Dashboard';
+        }
+    })
+    .catch(function() {
+        errEl.textContent = 'Error de conexión con el servidor.';
+        errEl.style.display = 'block';
+    })
+    .finally(function() {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar sesión';
+    });
+}
+</script>
+</body>
+</html>

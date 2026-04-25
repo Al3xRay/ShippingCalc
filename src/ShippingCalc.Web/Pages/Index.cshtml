@@ -1,0 +1,126 @@
+@page
+@model ShippingCalc.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Calculadora de Tarifas de Envío";
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Calculadora de tarifas de envío internacional. Calcula el costo de envío de tu paquete a India, Estados Unidos o Reino Unido." />
+    <title>@ViewData["Title"]</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="header-brand">
+                <span class="brand-icon">✈</span>
+                <h1 class="brand-name">ShippingCalc</h1>
+            </div>
+            <nav class="header-nav">
+                <a href="/Admin/Login" class="btn-nav" id="btn-admin-nav">Panel Admin</a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <p class="hero-badge">Envíos internacionales</p>
+            <h2 class="hero-title">Calcula el costo de tu envío al instante</h2>
+            <p class="hero-subtitle">Ingresá el peso de tu paquete, seleccioná la unidad y el país de destino.</p>
+        </div>
+    </section>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="calculator-card">
+                <h2 class="card-title">Nueva Cotización</h2>
+
+                <div class="form-group" id="group-weight">
+                    <label class="form-label" for="weight">Peso del paquete</label>
+                    <div class="input-with-unit">
+                        <input type="number"
+                               id="weight"
+                               class="form-input"
+                               placeholder="0.00"
+                               min="0.01"
+                               step="0.01"
+                               aria-describedby="error-weight"
+                               autocomplete="off" />
+                        <div class="unit-toggle" role="group" aria-label="Unidad de peso">
+                            <input type="radio" id="unit-kg" name="unit" value="0" checked />
+                            <label for="unit-kg" class="unit-btn">kg</label>
+                            <input type="radio" id="unit-lb" name="unit" value="1" />
+                            <label for="unit-lb" class="unit-btn">lb</label>
+                        </div>
+                    </div>
+                    <span class="form-error" id="error-weight" role="alert"></span>
+                </div>
+
+                <div class="form-group" id="group-country">
+                    <label class="form-label" for="country">País de destino</label>
+                    <select id="country" class="form-input form-select" aria-describedby="error-country">
+                        <option value="">— Selecciona un país —</option>
+                    </select>
+                    <span class="form-error" id="error-country" role="alert"></span>
+                </div>
+
+                <div class="form-actions">
+                    <button id="btn-calculate" class="btn-primary" type="button">
+                        <span class="btn-icon">➜</span> Calcular
+                    </button>
+                    <button id="btn-clear" class="btn-secondary" type="button">Limpiar</button>
+                </div>
+            </div>
+
+            <div id="result-card" class="result-card" hidden aria-live="polite">
+                <div class="result-header">
+                    <span class="result-icon">✓</span>
+                    <h3 class="result-title">Cotización calculada</h3>
+                </div>
+                <div class="result-grid">
+                    <div class="result-item">
+                        <span class="result-label">Peso ingresado</span>
+                        <span class="result-value" id="r-weight"></span>
+                    </div>
+                    <div class="result-item" id="row-kg-equiv" hidden>
+                        <span class="result-label">Equivalente en kg</span>
+                        <span class="result-value" id="r-weight-kg"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">País de destino</span>
+                        <span class="result-value" id="r-country"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Tarifa por kg</span>
+                        <span class="result-value" id="r-rate"></span>
+                    </div>
+                </div>
+                <div class="result-total">
+                    <span class="total-label">Costo total de envío</span>
+                    <span class="total-amount" id="r-total"></span>
+                </div>
+            </div>
+
+            <section class="rates-section">
+                <h3 class="rates-title">Tarifas disponibles</h3>
+                <div class="rates-grid" id="rates-grid">
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>© 2024 ShippingCalc — Todos los cálculos en USD · <a href="/Admin/Login">Acceso admin</a></p>
+        </div>
+    </footer>
+
+    <script src="~/js/calculator.js" asp-append-version="true"></script>
+</body>
+</html>

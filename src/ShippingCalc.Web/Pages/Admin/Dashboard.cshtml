@@ -1,0 +1,255 @@
+@page
+@{
+    Layout = null;
+    ViewData["Title"] = "Dashboard — Panel de Administración";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"]</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+
+<header class="dashboard-header">
+    <div style="display:flex;align-items:center;gap:0.6rem;">
+        <span style="font-size:1.3rem;">✈</span>
+        <strong>ShippingCalc</strong>
+        <span style="color:var(--text-muted);font-size:0.8rem;margin-left:0.4rem;">Admin</span>
+    </div>
+    <div style="display:flex;gap:0.75rem;align-items:center;">
+        <a href="/" class="btn-nav">← Calculadora</a>
+        <button id="btn-logout" class="btn-secondary" style="padding:0.4rem 0.9rem;font-size:0.82rem;">Salir</button>
+    </div>
+</header>
+
+<main class="dashboard-main">
+
+    <section class="dashboard-section">
+        <h2 class="dashboard-section-title" id="form-section-title">➕ Agregar país</h2>
+        <input type="hidden" id="edit-id" value="" />
+        <div class="form-row">
+            <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" for="f-name">Nombre</label>
+                <input type="text" id="f-name" class="form-input" placeholder="ej: Japón" />
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" for="f-code">Código ISO</label>
+                <input type="text" id="f-code" class="form-input" placeholder="ej: JP" maxlength="5" />
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" for="f-rate">Tarifa (USD/kg)</label>
+                <input type="number" id="f-rate" class="form-input" placeholder="0.00" min="0" step="0.01" />
+            </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;margin-top:1rem;flex-wrap:wrap;">
+            <label class="form-check">
+                <input type="checkbox" id="f-active" checked />
+                <span>País activo</span>
+            </label>
+            <div class="form-actions" style="margin-top:0;flex:1;min-width:200px;">
+                <button id="btn-save" class="btn-primary" type="button">Guardar</button>
+                <button id="btn-cancel-edit" class="btn-secondary" type="button" style="display:none;">Cancelar</button>
+            </div>
+        </div>
+        <div id="form-error" class="auth-error" style="margin-top:0.75rem;"></div>
+        <div id="form-success" style="display:none;margin-top:0.75rem;font-size:0.85rem;color:var(--success);"></div>
+    </section>
+
+    <section class="dashboard-section">
+        <h2 class="dashboard-section-title">🌍 Países y tarifas</h2>
+        <div class="table-wrapper">
+            <table class="data-table" id="countries-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>País</th>
+                        <th>Código</th>
+                        <th>Tarifa (USD/kg)</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="countries-tbody">
+                    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">Cargando…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+var token = sessionStorage.getItem('jwt');
+if (!token) window.location.href = '/Admin/Login';
+
+var headers = {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + token
+};
+
+function loadCountries() {
+    fetch('/api/countries')
+        .then(function(res) { return res.json(); })
+        .then(function(data) { renderTable(data); });
+}
+
+function renderTable(countries) {
+    var tbody = document.getElementById('countries-tbody');
+    if (countries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">Sin países registrados</td></tr>';
+        return;
+    }
+
+    var html = '';
+    for (var i = 0; i < countries.length; i++) {
+        var c = countries[i];
+        var badgeClass = c.isActive ? 'badge-active' : 'badge-active badge-inactive';
+        var badgeText = c.isActive ? '● Activo' : '● Inactivo';
+
+        html += '<tr>';
+        html += '<td>' + c.id + '</td>';
+        html += '<td><strong>' + c.name + '</strong></td>';
+        html += '<td><span style="font-family:monospace;font-size:0.85rem;">' + c.code + '</span></td>';
+        html += '<td>$' + parseFloat(c.ratePerKg).toFixed(2) + '</td>';
+        html += '<td><span class="' + badgeClass + '">' + badgeText + '</span></td>';
+        html += '<td>';
+        html += '<button class="btn-table btn-table-edit" onclick="startEdit(' + c.id + ',\'' + c.name + '\',\'' + c.code + '\',' + c.ratePerKg + ',' + c.isActive + ')">Editar</button>';
+        html += '<button class="btn-table btn-table-delete" onclick="deleteCountry(' + c.id + ',\'' + c.name + '\')">Eliminar</button>';
+        html += '</td>';
+        html += '</tr>';
+    }
+    tbody.innerHTML = html;
+}
+
+document.getElementById('btn-save').addEventListener('click', saveCountry);
+
+function saveCountry() {
+    clearFeedback();
+
+    var id = document.getElementById('edit-id').value;
+    var nombre = document.getElementById('f-name').value.trim();
+    var codigo = document.getElementById('f-code').value.trim().toUpperCase();
+    var tarifa = parseFloat(document.getElementById('f-rate').value) || 0;
+    var activo = document.getElementById('f-active').checked;
+
+    if (!nombre || !codigo || tarifa <= 0) {
+        showFormError('Completa todos los campos correctamente.');
+        return;
+    }
+
+    var btn = document.getElementById('btn-save');
+    btn.disabled = true;
+    btn.textContent = 'Guardando…';
+
+    var url = id ? '/api/admin/countries/' + id : '/api/admin/countries';
+    var method = id ? 'PUT' : 'POST';
+
+    var body = {
+        name: nombre,
+        code: codigo,
+        ratePerKg: tarifa,
+        isActive: activo
+    };
+
+    fetch(url, {
+        method: method,
+        headers: headers,
+        body: JSON.stringify(body)
+    })
+    .then(function(res) {
+        if (!res.ok) {
+            return res.json().then(function(err) {
+                showFormError(err.error || 'Error ' + res.status);
+            });
+        }
+
+        if (id) {
+            showFormSuccess('País actualizado.');
+        } else {
+            showFormSuccess('País creado exitosamente.');
+        }
+        cancelEdit();
+        loadCountries();
+    })
+    .catch(function() {
+        showFormError('Error de conexión.');
+    })
+    .finally(function() {
+        btn.disabled = false;
+        btn.textContent = 'Guardar';
+    });
+}
+
+function startEdit(id, name, code, rate, isActive) {
+    document.getElementById('edit-id').value = id;
+    document.getElementById('f-name').value = name;
+    document.getElementById('f-code').value = code;
+    document.getElementById('f-rate').value = rate;
+    document.getElementById('f-active').checked = isActive;
+    document.getElementById('form-section-title').textContent = '✏️ Editando: ' + name;
+    document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEdit() {
+    document.getElementById('edit-id').value = '';
+    document.getElementById('f-name').value = '';
+    document.getElementById('f-code').value = '';
+    document.getElementById('f-rate').value = '';
+    document.getElementById('f-active').checked = true;
+    document.getElementById('form-section-title').textContent = '➕ Agregar país';
+    document.getElementById('btn-cancel-edit').style.display = 'none';
+}
+
+document.getElementById('btn-cancel-edit').addEventListener('click', cancelEdit);
+
+function deleteCountry(id, name) {
+    if (!confirm('¿Eliminar "' + name + '"? Esta acción también eliminará su tarifa.')) return;
+
+    fetch('/api/admin/countries/' + id, { method: 'DELETE', headers: headers })
+        .then(function(res) {
+            if (res.ok) {
+                loadCountries();
+            } else {
+                alert('Error al eliminar: ' + res.status);
+            }
+        })
+        .catch(function() {
+            alert('Error de conexión.');
+        });
+}
+
+document.getElementById('btn-logout').addEventListener('click', function() {
+    sessionStorage.removeItem('jwt');
+    sessionStorage.removeItem('jwtExpiration');
+    window.location.href = '/Admin/Login';
+});
+
+function showFormError(msg) {
+    var el = document.getElementById('form-error');
+    el.textContent = msg;
+    el.style.display = 'block';
+}
+
+function showFormSuccess(msg) {
+    var el = document.getElementById('form-success');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(function() { el.style.display = 'none'; }, 3000);
+}
+
+function clearFeedback() {
+    document.getElementById('form-error').style.display = 'none';
+    document.getElementById('form-success').style.display = 'none';
+}
+
+loadCountries();
+</script>
+</body>
+</html>
